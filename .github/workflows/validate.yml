@@ -39,6 +39,12 @@ jobs:
         shell: pwsh
         run: ./verify/static-check.ps1
 
+      - name: Probe result contract
+        shell: pwsh
+        run: |
+          ./verify/check-probes.ps1
+          ./verify/check-relationships.ps1
+
       - name: PSRule for Azure (main.bicep only)
         shell: pwsh
         run: |

@@ -43,6 +43,8 @@ Two precise statements worth testing, because they are easy to get wrong:
 
 The exact HTTP status and error code strings in section B are what the author expects; confirm them on a real deployment and update this file with the observed values (and the date, region and Bicep version).
 
+The outside probe returns exit 2 (inconclusive) for transport failures or an uncorroborated service refusal. Supply the resource group as well as the account name so it can check effective `publicNetworkAccess`. A `403 AuthorizationFailure` alone is insufficient. The live orchestrator requires the remote exit marker; the DNS variant must fail its DNS check and cannot pass because of an unrelated identity or TCP failure. These result-handling rules have offline regressions, not a live Azure transcript.
+
 ## What has actually been run
 
 | Item | Status |

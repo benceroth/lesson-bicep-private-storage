@@ -20,9 +20,14 @@ function Test-Template([string] $relPath) {
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path $out)) { throw "az bicep build failed for $relPath" }
   $arm = Get-Content $out -Raw | ConvertFrom-Json
 
+  Get-TemplateControls $arm
+}
+
+function Get-TemplateControls($arm) {
   $storage = Get-Resources $arm 'Microsoft.Storage/storageAccounts'
   $nsgs = Get-Resources $arm 'Microsoft.Network/networkSecurityGroups'
-  $rules = @($nsgs | ForEach-Object { $_.properties.securityRules } | Where-Object { $_ })
+  $appNsgs = @($nsgs | Where-Object { $_.name -eq 'nsg-harbor-app-prod' })
+  $rules = @($appNsgs | ForEach-Object { $_.properties.securityRules } | Where-Object { $_ })
   $subnets = Get-Resources $arm 'Microsoft.Network/virtualNetworks/subnets'
   $pes = Get-Resources $arm 'Microsoft.Network/privateEndpoints'
   $zones = Get-Resources $arm 'Microsoft.Network/privateDnsZones'
@@ -33,11 +38,13 @@ function Test-Template([string] $relPath) {
     $p = $_.properties
     $p.priority -eq 100 -and $p.access -eq 'Allow' -and $p.direction -eq 'Inbound' -and
     $p.protocol -eq 'Tcp' -and $p.destinationPortRange -eq '443' -and
+    $p.sourcePortRange -eq '*' -and
     $p.sourceAddressPrefix -eq '10.40.1.0/24' -and $p.destinationAddressPrefix -eq '10.40.2.0/24'
   }
   $deny = $rules | Where-Object {
     $p = $_.properties
     $p.priority -eq 4000 -and $p.access -eq 'Deny' -and $p.direction -eq 'Inbound' -and
+    $p.protocol -eq '*' -and $p.sourcePortRange -eq '*' -and $p.destinationPortRange -eq '*' -and
     $p.sourceAddressPrefix -eq 'VirtualNetwork' -and $p.destinationAddressPrefix -eq '10.40.2.0/24'
   }
   $appSubnet = $subnets | Where-Object { $_.name -like '*snet-app*' }
@@ -46,14 +53,20 @@ function Test-Template([string] $relPath) {
     PublicAccessDisabled   = [bool]($storage | Where-Object { $_.properties.publicNetworkAccess -eq 'Disabled' })
     BlobPublicAccessOff    = [bool]($storage | Where-Object { $_.properties.allowBlobPublicAccess -eq $false })
     PrivateEndpointBlob    = [bool]($pes | Where-Object {
-        $_.properties.privateLinkServiceConnections | Where-Object { $_.properties.groupIds -contains 'blob' } })
+            $_.properties.subnet.id -eq "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('vnetName'), 'snet-private-endpoints')]" -and
+            ($_.properties.privateLinkServiceConnections | Where-Object {
+                $_.properties.groupIds -contains 'blob' -and $_.properties.privateLinkServiceId -eq "[resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName'))]" }) })
     # The zone name is a variable reference in the compiled JSON, so match either form.
     DnsZone                = [bool]($zones | Where-Object { $_.name -like '*privatelink.blob.*' -or $_.name -like "*variables('blobPrivateDnsZoneName')*" })
-    DnsVnetLink            = [bool]($links | Where-Object { $_.properties.virtualNetwork.id })
-    DnsZoneGroup           = [bool]($groups | Where-Object { @($_.properties.privateDnsZoneConfigs).Count -ge 1 })
+    DnsVnetLink            = [bool]($links | Where-Object {
+        $_.properties.virtualNetwork.id -eq "[resourceId('Microsoft.Network/virtualNetworks', variables('vnetName'))]" -and
+        $_.name -like '*blobPrivateDnsZoneName*' })
+    DnsZoneGroup           = [bool]($groups | Where-Object {
+        $_.name -like '*pe-harbor-blob-prod*' -and
+        ($_.properties.privateDnsZoneConfigs | Where-Object { $_.properties.privateDnsZoneId -eq "[resourceId('Microsoft.Network/privateDnsZones', variables('blobPrivateDnsZoneName'))]" }) })
     NsgAllowIntegration443 = [bool]$allow
     NsgDenyOtherVnet       = [bool]$deny
-    NsgAttachedToApp       = [bool]($appSubnet | Where-Object { $_.properties.networkSecurityGroup.id })
+    NsgAttachedToApp       = [bool]($appSubnet | Where-Object { $_.properties.networkSecurityGroup.id -eq "[resourceId('Microsoft.Network/networkSecurityGroups', 'nsg-harbor-app-prod')]" })
   }
 }
 

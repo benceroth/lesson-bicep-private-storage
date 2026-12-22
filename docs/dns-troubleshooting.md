@@ -1,17 +1,17 @@
 # DNS troubleshooting: "the private endpoint exists but it does not work"
 
-Rule of thumb: **resolve first, then connect.** Most private-endpoint incidents are name-resolution incidents that surface as firewall errors.
+Rule of thumb: **resolve first, then connect.** A name-resolution failure can look like a firewall problem.
 
-Run every command from a machine *inside* the VNet (or one that uses the VNet's DNS path). The result from your laptop is not meaningful.
+Run the private-path checks from a machine *inside* the VNet (or one that uses its DNS path). An outside lookup shows the public view; it does not verify private DNS.
 
 ## Decision tree
 
 ```mermaid
 flowchart TD
   A["nslookup &lt;account&gt;.blob.core.windows.net<br/>from inside the VNet"] --> B{"Answer?"}
-  B -- "10.40.3.x (private endpoint range)" --> C["DNS is fine.<br/>Check NSG/UDR on the path, then RBAC (403 AuthorizationPermissionMismatch)."]
+  B -- "expected private endpoint IP" --> C["Name resolves to the expected address.<br/>Check endpoint approval, connectivity and data authorization next."]
   B -- "public IP" --> D{"Does the CNAME chain include<br/>privatelink.blob.core.windows.net?"}
-  B -- "NXDOMAIN / timeout" --> N["Custom DNS server not forwarding to Azure DNS 168.63.129.16,<br/>or no DNS reachability. Fix forwarding."]
+  B -- "NXDOMAIN / timeout" --> N["Check private-zone records, the VNet link and resolver reachability.<br/>If custom DNS is used, check its forwarding path."]
   D -- "no" --> E["Storage is not returning the privatelink alias:<br/>check the private endpoint exists and is Approved."]
   D -- "yes" --> F{"Private DNS zone<br/>privatelink.blob.core.windows.net exists?"}
   F -- "no" --> G["Create it (variants/no-dns-zone.bicep is this failure)."]

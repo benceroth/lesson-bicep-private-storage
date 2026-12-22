@@ -1,6 +1,6 @@
 # Flow diagram
 
-Source for the article's "building with controlled doors" figure. Render with any Mermaid renderer (GitHub renders it inline).
+Detailed data and DNS views for the private-storage example. GitHub renders the Mermaid diagrams inline.
 
 ## Data and policy path
 
@@ -22,7 +22,7 @@ flowchart LR
   integ -- "TCP 443 (allowed, priority 100)" --> nsg --> app
   other -. "denied by priority 4000" .-> nsg
   app -- "Blob over Private Link" --> pe --> storage
-  internet -. "public endpoint closed: 403 AuthorizationFailure" .-> storage
+  internet -. "public data path disabled" .-> storage
 ```
 
 ## DNS path (the part that is easy to forget)

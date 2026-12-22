@@ -40,11 +40,15 @@ try {
   Write-Host "Connection failed: $($_.Exception.Message)"
 }
 
-if ($null -eq $status) { Write-Host 'PASS: no HTTP response (connection refused/timed out).' -ForegroundColor Green; exit 0 }
+if ($null -eq $status) { Write-Host 'INCONCLUSIVE: no HTTP response; check local connectivity, TLS and proxy settings.' -ForegroundColor Yellow; exit 2 }
 $code = if ($body -match '<Code>([^<]+)</Code>') { $Matches[1] } else { '(none)' }
 Write-Host "HTTP $status, error code: $code"
 if ($status -eq 403 -and $code -eq 'AuthorizationFailure') {
-  Write-Host 'PASS: refused at the network layer (public path closed).' -ForegroundColor Green; exit 0
+  if (-not $ResourceGroup) { Write-Host 'INCONCLUSIVE: pass -ResourceGroup to corroborate the response with effective configuration.'; exit 2 }
+  $publicAccess = az storage account show -g $ResourceGroup -n $StorageAccountName --query publicNetworkAccess -o tsv --only-show-errors
+  if ($LASTEXITCODE -ne 0) { Write-Host 'INCONCLUSIVE: unable to read effective public access configuration.'; exit 2 }
+  if (($publicAccess | Out-String).Trim() -ne 'Disabled') { Write-Host 'FAIL: publicNetworkAccess is not Disabled.'; exit 1 }
+  Write-Host 'PASS: request refused with AuthorizationFailure; corroborate with publicNetworkAccess configuration.' -ForegroundColor Green; exit 0
 }
 Write-Host 'FAIL: the request reached storage authorization, so the public endpoint is reachable.' -ForegroundColor Red
 exit 1

@@ -1,16 +1,47 @@
-# lesson-bicep-private-storage
+# Understand the private Blob path before deploying it
 
-[![validate](https://github.com/benceroth/lesson-bicep-private-storage/actions/workflows/validate.yml/badge.svg)](https://github.com/benceroth/lesson-bicep-private-storage/actions/workflows/validate.yml)
+Separate three claims: the public path is closed, private connectivity exists, and DNS leads clients to it. The app subnet has its own inbound policy. Harbor Ledger is fictional.
 
-**The question this repo answers:** *My storage account has a private endpoint and an NSG. Is it actually private, and how would I prove it?*
+Companion material for [Stop Exposing Azure Storage: Secure It With Bicep](https://medium.com/@benceroth/secure-networking-with-bicep-automating-azure-network-security-ca9c2f621583). The complete network template is already supplied. Start with declaration checks; the API is scenario context, and the optional live harness provides separate test hosts.
 
-**After working through it you can:** design the allowed flow first, deploy the private path with Bicep, and verify both what can connect and what cannot, including the DNS answer. An NSG is not a complete security design, a private endpoint does not close the public endpoint, and DNS is part of the security path. Each of those three claims has a working template and a deliberately broken variant.
+## Start here: inspect the declared controls
 
-Companion to the article *Stop Exposing Azure Storage: Secure It With Bicep* ([read it on Medium](https://medium.com/@benceroth/secure-networking-with-bicep-automating-azure-network-security-ca9c2f621583)). Harbor Ledger is a fictional company; all names and addresses are samples.
+Requires Azure CLI, Bicep 0.45.15 and PowerShell 7. Install the compiler with `az bicep install --version v0.45.15`. No Azure login is needed. From this repository root:
+
+```powershell
+./verify/checklist.ps1
+```
+
+Expect nine PASS lines. Then reproduce one misconception:
+
+```powershell
+./verify/checklist.ps1 -Template break-it/01-private-endpoint-public-access-on.bicep
+```
+
+The private endpoint check passes while `PublicAccessDisabled` fails. This second command intentionally exits nonzero. Explain how both can be true before opening the fix.
+
+**Next:** run `./break-it/run-break-it.ps1` for all five cases. [The flow diagram](docs/flow-diagram.md) connects each control to its path.
+
+The checklist verifies this sample's compiled declarations and relationships, not runtime traffic. The app NSG does not restrict all VNet clients from the Blob endpoint. Data authorization remains separate; Shared Key access is not disabled.
+
+The optional live harness below costs money and has not been exercised in Azure. Transport failures are inconclusive, service refusal is corroborated with configuration, and remote probe failures propagate. [Expected results](verify/expected-results.md) identify what still needs live evidence.
+
+[Read the article](https://medium.com/@benceroth/secure-networking-with-bicep-automating-azure-network-security-ca9c2f621583) · [Limits](docs/limits.md)
+
+## See the design
+
+![Integration reaches the app through its NSG. DNS returns the endpoint's private IP to the app; a separate HTTPS path reaches that endpoint and Storage. The public path is disabled. The app NSG does not isolate endpoint clients.](docs/visuals/private-path.png)
+
+*DNS selects the destination; it does not carry the Blob request. The app NSG and the public-storage setting guard different paths.*
+
+Editable diagrams: [private path](docs/visuals/private-path.svg).
+
+<details>
+<summary>Reference, additional experiments and validation</summary>
 
 ## Run it in two minutes (free, offline)
 
-Needs only the Azure CLI. No Azure login, no subscription.
+Needs Azure CLI, Bicep and PowerShell 7. No Azure login or subscription.
 
 ```powershell
 az bicep install --version v0.45.15
@@ -21,7 +52,7 @@ az bicep lint  --file main.bicep
 ./verify/static-check.ps1          # compiles main + 3 variants, asserts which controls each declares
 ```
 
-`static-check.ps1` prints a control matrix and exits non-zero if any template does not match its expected control set. This is exactly what CI runs (plus PSRule for Azure and an advisory Checkov scan; see `policy/`).
+`static-check.ps1` prints a control matrix and exits nonzero if any template does not match its expected control set. CI also runs probe-result and relationship regressions, PSRule for Azure and an advisory Checkov scan; see `policy/`.
 
 What the offline check proves: **the template declares the control** (e.g. `publicNetworkAccess: Disabled`, a DNS zone group, the NSG rules). What it cannot prove: **what Azure does at runtime** (DNS answers, HTTP status codes, effective NSG evaluation). Those need the live path below.
 
@@ -111,3 +142,5 @@ Tool versions: Bicep CLI 0.45.15, PSRule 2.9.0, PSRule.Rules.Azure 1.47.0, Check
 [MIT](LICENSE). See also [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <sub>[Bence Roth](https://broth.hu/)</sub>
+
+</details>

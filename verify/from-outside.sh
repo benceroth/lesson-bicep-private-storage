@@ -16,12 +16,15 @@ echo "DNS from here: $DNS_OUT (a public IP is normal outside the VNet)"
 BODY=$(mktemp)
 STATUS=$(curl -sS -m 20 -o "$BODY" -w '%{http_code}' "https://$HOST/?comp=list" 2>/dev/null) || STATUS=000
 if [ "$STATUS" = 000 ]; then
-  echo "PASS: no HTTP response (connection refused/timed out)."; rm -f "$BODY"; exit 0
+  echo "INCONCLUSIVE: no HTTP response; check local connectivity, TLS and proxy settings."; rm -f "$BODY"; exit 2
 fi
 CODE=$(sed -n 's:.*<Code>\([^<]*\)</Code>.*:\1:p' "$BODY" | head -n1); rm -f "$BODY"
 echo "HTTP $STATUS, error code: ${CODE:-(none)}"
 if [ "$STATUS" = 403 ] && [ "$CODE" = AuthorizationFailure ]; then
-  echo "PASS: refused at the network layer (public path closed)."; exit 0
+  [ -n "${2:-}" ] || { echo 'INCONCLUSIVE: pass resource group as argument 2 to read effective configuration.'; exit 2; }
+  ACCESS=$(az storage account show -g "$2" -n "$ACCOUNT" --query publicNetworkAccess -o tsv --only-show-errors) || { echo 'INCONCLUSIVE: configuration unavailable.'; exit 2; }
+  [ "$ACCESS" = Disabled ] || { echo 'FAIL: publicNetworkAccess is not Disabled.'; exit 1; }
+  echo "PASS: request refused with AuthorizationFailure; corroborate with publicNetworkAccess configuration."; exit 0
 fi
 echo "FAIL: the request reached storage authorization, so the public endpoint is reachable."
 exit 1
