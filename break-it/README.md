@@ -1,6 +1,6 @@
 # break-it
 
-One small, deliberately wrong template per "false confidence" mistake from the article. Each differs from `main.bicep` in one way, looks plausible in a review, and is caught by the offline checklist.
+One small, deliberately wrong template per "false confidence" mistake. Each differs from `main.bicep` in one way, looks plausible in a review, and is caught by the offline checklist.
 
 ```powershell
 ./break-it/run-break-it.ps1                                  # all cases: expects CAUGHT for each
