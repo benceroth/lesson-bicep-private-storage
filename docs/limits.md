@@ -1,6 +1,6 @@
 # Limits: what this baseline does not claim
 
-Aligned with the article's "does and does not claim" section. The numbers and scenario are fictional (Harbor Ledger); the repo proves *configuration and behaviour of this sample*, not a production guarantee.
+Extends "What this setup does not cover" in the article. The numbers and scenario are fictional (Harbor Ledger); the repo proves *configuration and behaviour of this sample*, not a production guarantee.
 
 ## What it claims (each is paired with a check)
 

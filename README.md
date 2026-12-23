@@ -82,7 +82,7 @@ The full variant x check matrix is in [`verify/expected-results.md`](verify/expe
 
 ## Follow the build
 
-Tags `step-1` to `step-4` match the article's four steps: [`step-1`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-1) address plan, [`step-2`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-2) app NSG, [`step-3`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-3) private storage, [`step-4`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-4) DNS and verification.
+Tags `step-1` to `step-4` build the template in four commits: [`step-1`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-1) address plan, [`step-2`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-2) app NSG, [`step-3`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-3) private storage, [`step-4`](https://github.com/benceroth/lesson-bicep-private-storage/tree/step-4) DNS and verification.
 
 ## Extend it
 
@@ -136,6 +136,13 @@ docs/                         flow-diagram (mermaid), dns-troubleshooting, addre
 - `variants/` are intentionally insecure. Never deploy them outside a throwaway resource group.
 
 Tool versions: Bicep CLI 0.45.15, PSRule 2.9.0, PSRule.Rules.Azure 1.47.0, Checkov 3.2.x. Tags `step-1` to `step-4` mark the build steps; `v1.0.0` is not created yet.
+
+## Where to go next
+
+| Repo | What it covers |
+|---|---|
+| [lesson-bicep-first-deployment](https://github.com/benceroth/lesson-bicep-first-deployment) | Your first Bicep deployment, step by step |
+| [lesson-bicep-modules](https://github.com/benceroth/lesson-bicep-modules) | Turn a growing template into a small module |
 
 ## License
 
